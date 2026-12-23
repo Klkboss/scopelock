@@ -1,0 +1,4 @@
+{
+  "about": "Held-out scope-guard cases, written blind (see eval/LABELLING.md) and never used to tune the guard prompt. Same format as guard-cases.json. Run: npm run eval:guard -- --file eval/guard-heldout.json",
+  "items": []
+}

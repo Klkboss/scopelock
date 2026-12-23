@@ -1,0 +1,121 @@
+{
+  "summary": {
+    "mode": "model-qwen4-35b-a3b",
+    "items": 12,
+    "unquotedFindings": 0,
+    "falseConfirmed": 0,
+    "dimensionAgreement": "98.4%",
+    "dimensionsScored": 62,
+    "projectTypeAccuracy": "100.0%",
+    "aiFallbacks": 0,
+    "casesRerunAfterRateLimit": 0,
+    "medianLatencyMs": 2908,
+    "maxLatencyMs": 6061,
+    "confusion": {
+      "missing->missing": 20,
+      "unclear->unclear": 12,
+      "confirmed->confirmed": 29,
+      "confirmed->unclear": 1
+    }
+  },
+  "rows": [
+    {
+      "id": "statement-example",
+      "mode": "model+rules",
+      "projectType": "website",
+      "ms": 2237,
+      "mismatches": [],
+      "warnings": []
+    },
+    {
+      "id": "bakery",
+      "mode": "model+rules",
+      "projectType": "website",
+      "ms": 1819,
+      "mismatches": [],
+      "warnings": []
+    },
+    {
+      "id": "gym-app",
+      "mode": "model+rules",
+      "projectType": "app",
+      "ms": 2925,
+      "mismatches": [],
+      "warnings": []
+    },
+    {
+      "id": "cafe-reels-hinglish",
+      "mode": "model+rules",
+      "projectType": "video",
+      "ms": 3885,
+      "mismatches": [],
+      "warnings": []
+    },
+    {
+      "id": "ca-logo",
+      "mode": "model+rules",
+      "projectType": "branding",
+      "ms": 2690,
+      "mismatches": [],
+      "warnings": []
+    },
+    {
+      "id": "finance-blogs",
+      "mode": "model+rules",
+      "projectType": "writing",
+      "ms": 5948,
+      "mismatches": [
+        "deadline: expected confirmed, got unclear"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "wedding-video",
+      "mode": "model+rules",
+      "projectType": "video",
+      "ms": 6061,
+      "mismatches": [],
+      "warnings": []
+    },
+    {
+      "id": "saree-store-hinglish",
+      "mode": "model+rules",
+      "projectType": "website",
+      "ms": 2892,
+      "mismatches": [],
+      "warnings": []
+    },
+    {
+      "id": "injection",
+      "mode": "model+rules",
+      "projectType": "website",
+      "ms": 2740,
+      "mismatches": [],
+      "warnings": []
+    },
+    {
+      "id": "food-app-vague",
+      "mode": "model+rules",
+      "projectType": "app",
+      "ms": 2123,
+      "mismatches": [],
+      "warnings": []
+    },
+    {
+      "id": "physio-site-complete",
+      "mode": "model+rules",
+      "projectType": "website",
+      "ms": 2908,
+      "mismatches": [],
+      "warnings": []
+    },
+    {
+      "id": "analytics-small-job",
+      "mode": "model+rules",
+      "projectType": "website",
+      "ms": 4048,
+      "mismatches": [],
+      "warnings": []
+    }
+  ]
+}

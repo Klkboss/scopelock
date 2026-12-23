@@ -1,0 +1,4 @@
+{
+  "about": "Held-out requests for an unbiased score: real job posts labelled by hand, never used to tune prompts or rules. Same format as requests.json. How to label: eval/LABELLING.md. Run: npm run eval -- --file eval/heldout.json",
+  "items": []
+}

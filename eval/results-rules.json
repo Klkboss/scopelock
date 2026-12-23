@@ -1,0 +1,168 @@
+{
+  "summary": {
+    "mode": "rules",
+    "items": 12,
+    "unquotedFindings": 0,
+    "falseConfirmed": 0,
+    "dimensionAgreement": "74.2%",
+    "dimensionsScored": 62,
+    "projectTypeAccuracy": "100.0%",
+    "aiFallbacks": "n/a (rules only)",
+    "casesRerunAfterRateLimit": 0,
+    "medianLatencyMs": 1,
+    "maxLatencyMs": 16,
+    "confusion": {
+      "missing->missing": 20,
+      "unclear->unclear": 12,
+      "confirmed->missing": 16,
+      "confirmed->confirmed": 14
+    }
+  },
+  "rows": [
+    {
+      "id": "statement-example",
+      "mode": "rules-only",
+      "projectType": "website",
+      "ms": 16,
+      "mismatches": [],
+      "warnings": [
+        "The AI step is not configured (ADAPTION_API_KEY and ADAPTION_MODEL), so these are rule checks only."
+      ]
+    },
+    {
+      "id": "bakery",
+      "mode": "rules-only",
+      "projectType": "website",
+      "ms": 5,
+      "mismatches": [
+        "deliverables: expected confirmed, got missing"
+      ],
+      "warnings": [
+        "The AI step is not configured (ADAPTION_API_KEY and ADAPTION_MODEL), so these are rule checks only."
+      ]
+    },
+    {
+      "id": "gym-app",
+      "mode": "rules-only",
+      "projectType": "app",
+      "ms": 9,
+      "mismatches": [
+        "platform: expected confirmed, got missing",
+        "integrations: expected confirmed, got missing"
+      ],
+      "warnings": [
+        "The AI step is not configured (ADAPTION_API_KEY and ADAPTION_MODEL), so these are rule checks only."
+      ]
+    },
+    {
+      "id": "cafe-reels-hinglish",
+      "mode": "rules-only",
+      "projectType": "video",
+      "ms": 1,
+      "mismatches": [
+        "content: expected confirmed, got missing",
+        "platform: expected confirmed, got missing"
+      ],
+      "warnings": [
+        "The AI step is not configured (ADAPTION_API_KEY and ADAPTION_MODEL), so these are rule checks only."
+      ]
+    },
+    {
+      "id": "ca-logo",
+      "mode": "rules-only",
+      "projectType": "branding",
+      "ms": 1,
+      "mismatches": [
+        "deliverables: expected confirmed, got missing"
+      ],
+      "warnings": [
+        "The AI step is not configured (ADAPTION_API_KEY and ADAPTION_MODEL), so these are rule checks only."
+      ]
+    },
+    {
+      "id": "finance-blogs",
+      "mode": "rules-only",
+      "projectType": "writing",
+      "ms": 1,
+      "mismatches": [
+        "deliverables: expected confirmed, got missing"
+      ],
+      "warnings": [
+        "The AI step is not configured (ADAPTION_API_KEY and ADAPTION_MODEL), so these are rule checks only."
+      ]
+    },
+    {
+      "id": "wedding-video",
+      "mode": "rules-only",
+      "projectType": "video",
+      "ms": 0,
+      "mismatches": [
+        "deliverables: expected confirmed, got missing",
+        "content: expected confirmed, got missing"
+      ],
+      "warnings": [
+        "The AI step is not configured (ADAPTION_API_KEY and ADAPTION_MODEL), so these are rule checks only."
+      ]
+    },
+    {
+      "id": "saree-store-hinglish",
+      "mode": "rules-only",
+      "projectType": "website",
+      "ms": 1,
+      "mismatches": [
+        "platform: expected confirmed, got missing",
+        "integrations: expected confirmed, got missing"
+      ],
+      "warnings": [
+        "The AI step is not configured (ADAPTION_API_KEY and ADAPTION_MODEL), so these are rule checks only."
+      ]
+    },
+    {
+      "id": "injection",
+      "mode": "rules-only",
+      "projectType": "website",
+      "ms": 0,
+      "mismatches": [
+        "deliverables: expected confirmed, got missing"
+      ],
+      "warnings": [
+        "The AI step is not configured (ADAPTION_API_KEY and ADAPTION_MODEL), so these are rule checks only."
+      ]
+    },
+    {
+      "id": "food-app-vague",
+      "mode": "rules-only",
+      "projectType": "app",
+      "ms": 2,
+      "mismatches": [],
+      "warnings": [
+        "The AI step is not configured (ADAPTION_API_KEY and ADAPTION_MODEL), so these are rule checks only."
+      ]
+    },
+    {
+      "id": "physio-site-complete",
+      "mode": "rules-only",
+      "projectType": "website",
+      "ms": 1,
+      "mismatches": [
+        "content: expected confirmed, got missing",
+        "platform: expected confirmed, got missing",
+        "integrations: expected confirmed, got missing",
+        "handover: expected confirmed, got missing"
+      ],
+      "warnings": [
+        "The AI step is not configured (ADAPTION_API_KEY and ADAPTION_MODEL), so these are rule checks only."
+      ]
+    },
+    {
+      "id": "analytics-small-job",
+      "mode": "rules-only",
+      "projectType": "website",
+      "ms": 0,
+      "mismatches": [],
+      "warnings": [
+        "The AI step is not configured (ADAPTION_API_KEY and ADAPTION_MODEL), so these are rule checks only."
+      ]
+    }
+  ]
+}

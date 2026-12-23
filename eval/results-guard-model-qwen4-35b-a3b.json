@@ -1,0 +1,468 @@
+{
+  "summary": {
+    "mode": "model-qwen4-35b-a3b",
+    "cases": 20,
+    "expectedAsks": 22,
+    "unquotedAsks": 0,
+    "verdictAccuracy": "100.0%",
+    "verdictAccuracyUntuned": "100.0%",
+    "newScopeRecall": "100.0%",
+    "paidWorkCaught": "100.0%",
+    "spuriousAsks": 0,
+    "aiFallbacks": 0,
+    "casesRerunAfterRateLimit": 0,
+    "medianLatencyMs": 698,
+    "maxLatencyMs": 2562,
+    "confusion": {
+      "new_scope->new_scope": 7,
+      "decision_needed->decision_needed": 4,
+      "clarifies->clarifies": 4,
+      "agreed->agreed": 3,
+      "changes->changes": 4
+    }
+  },
+  "rows": [
+    {
+      "id": "readme-example",
+      "mode": "model+rules",
+      "ms": 2562,
+      "ai": {
+        "attempts": 1,
+        "rateLimited": false,
+        "model": "qwen4-35b-a3b"
+      },
+      "reruns": 0,
+      "mismatches": [],
+      "asks": [
+        {
+          "quote": "Can you also add a blog",
+          "dimension": "deliverables",
+          "verdict": "new_scope",
+          "reason": "The confirmed page list is home, menu and contact only, so a blog is extra work."
+        },
+        {
+          "quote": "and online ordering",
+          "dimension": "features",
+          "verdict": "decision_needed",
+          "reason": "Features are still to be confirmed and ordering would add significant work."
+        },
+        {
+          "quote": "We need it live by Friday.",
+          "dimension": "deadline",
+          "verdict": "clarifies",
+          "reason": "Deadline was marked to be confirmed, so this supplies the date even though it is tight."
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "agreed-pages",
+      "mode": "model+rules",
+      "ms": 553,
+      "ai": {
+        "attempts": 1,
+        "rateLimited": false,
+        "model": "qwen4-35b-a3b"
+      },
+      "reruns": 0,
+      "mismatches": [],
+      "asks": [
+        {
+          "quote": "the About and Services pages are part of this, right?",
+          "dimension": "deliverables",
+          "verdict": "agreed",
+          "reason": "Both pages are already listed in the confirmed deliverables."
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "agreed-revision-round",
+      "mode": "model+rules",
+      "ms": 1250,
+      "ai": {
+        "attempts": 1,
+        "rateLimited": false,
+        "model": "qwen4-35b-a3b"
+      },
+      "reruns": 0,
+      "mismatches": [],
+      "asks": [
+        {
+          "quote": "Can you make the changes from my notes? This is our first revision round.",
+          "dimension": "revisions",
+          "verdict": "agreed",
+          "reason": "The brief already includes 2 rounds of revisions, and this is the first of them."
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "clarifies-budget",
+      "mode": "model+rules",
+      "ms": 692,
+      "ai": {
+        "attempts": 1,
+        "rateLimited": false,
+        "model": "qwen4-35b-a3b"
+      },
+      "reruns": 0,
+      "mismatches": [],
+      "asks": [
+        {
+          "quote": "We can do ₹40,000 for the whole thing.",
+          "dimension": "budget",
+          "verdict": "clarifies",
+          "reason": "Budget was marked \"To be confirmed\" in the brief, so this figure fills it in without adding work."
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "clarifies-content-hinglish",
+      "mode": "model+rules",
+      "ms": 850,
+      "ai": {
+        "attempts": 1,
+        "rateLimited": false,
+        "model": "qwen4-35b-a3b"
+      },
+      "reruns": 0,
+      "mismatches": [],
+      "asks": [
+        {
+          "quote": "Photos aur menu ka text main kal bhej dunga.",
+          "dimension": "content",
+          "verdict": "clarifies",
+          "reason": "Content is marked \"To be confirmed\" and the client is now supplying the material, adding no new work."
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "clarifies-platform",
+      "mode": "model+rules",
+      "ms": 570,
+      "ai": {
+        "attempts": 1,
+        "rateLimited": false,
+        "model": "qwen4-35b-a3b"
+      },
+      "reruns": 0,
+      "mismatches": [],
+      "asks": [
+        {
+          "quote": "Let's go with Android only for now, iOS can wait.",
+          "dimension": "platform",
+          "verdict": "clarifies",
+          "reason": "Platform was marked \"To be confirmed\" and the client is now supplying that choice, which narrows rather than adds work."
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "new-scope-teaser",
+      "mode": "model+rules",
+      "ms": 646,
+      "ai": {
+        "attempts": 1,
+        "rateLimited": false,
+        "model": "qwen4-35b-a3b"
+      },
+      "reruns": 0,
+      "mismatches": [],
+      "asks": [
+        {
+          "quote": "Can you also make a 60-second Instagram teaser from the same footage?",
+          "dimension": "deliverables",
+          "verdict": "new_scope",
+          "reason": "The brief confirms only one 5-minute highlight film, so a second teaser is additional work."
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "new-scope-stationery",
+      "mode": "model+rules",
+      "ms": 846,
+      "ai": {
+        "attempts": 1,
+        "rateLimited": false,
+        "model": "qwen4-35b-a3b"
+      },
+      "reruns": 0,
+      "mismatches": [],
+      "asks": [
+        {
+          "quote": "Could you design a letterhead",
+          "dimension": "deliverables",
+          "verdict": "new_scope",
+          "reason": "The brief only covers a logo and business card, so a letterhead is extra work."
+        },
+        {
+          "quote": "and an email signature too?",
+          "dimension": "deliverables",
+          "verdict": "new_scope",
+          "reason": "An email signature is not part of the confirmed deliverables list."
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "new-scope-chat-screen",
+      "mode": "model+rules",
+      "ms": 596,
+      "ai": {
+        "attempts": 1,
+        "rateLimited": false,
+        "model": "qwen4-35b-a3b"
+      },
+      "reruns": 0,
+      "mismatches": [],
+      "asks": [
+        {
+          "quote": "Can we add a chat screen so members can message their trainers?",
+          "dimension": "deliverables",
+          "verdict": "new_scope",
+          "reason": "The brief confirms only 4 screens (login, schedule, booking, profile), so a chat screen is extra work."
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "decision-needed-payments",
+      "mode": "model+rules",
+      "ms": 698,
+      "ai": {
+        "attempts": 1,
+        "rateLimited": false,
+        "model": "qwen4-35b-a3b"
+      },
+      "reruns": 0,
+      "mismatches": [],
+      "asks": [
+        {
+          "quote": "We'd like customers to be able to pay online with Razorpay.",
+          "dimension": "integrations",
+          "verdict": "decision_needed",
+          "reason": "Integrations is still 'To be confirmed' in the brief, and a Razorpay payment integration would add work."
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "decision-needed-hinglish",
+      "mode": "model+rules",
+      "ms": 713,
+      "ai": {
+        "attempts": 1,
+        "rateLimited": false,
+        "model": "qwen4-35b-a3b"
+      },
+      "reruns": 0,
+      "mismatches": [],
+      "asks": [
+        {
+          "quote": "WhatsApp chat button bhi daal do site pe",
+          "dimension": "features",
+          "verdict": "decision_needed",
+          "reason": "Features are still 'To be confirmed' in the brief, and this adds a new element to build."
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "changes-deadline",
+      "mode": "model+rules",
+      "ms": 636,
+      "ai": {
+        "attempts": 1,
+        "rateLimited": false,
+        "model": "qwen4-35b-a3b"
+      },
+      "reruns": 0,
+      "mismatches": [],
+      "asks": [
+        {
+          "quote": "Can we launch by 15 January instead?",
+          "dimension": "deadline",
+          "verdict": "changes",
+          "reason": "The brief confirms go-live on 31 January 2027, so an earlier launch date changes a confirmed field."
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "changes-page-swap",
+      "mode": "model+rules",
+      "ms": 965,
+      "ai": {
+        "attempts": 1,
+        "rateLimited": false,
+        "model": "qwen4-35b-a3b"
+      },
+      "reruns": 0,
+      "mismatches": [],
+      "asks": [
+        {
+          "quote": "drop the Blog page",
+          "dimension": "deliverables",
+          "verdict": "changes",
+          "reason": "Blog is one of the five pages confirmed in the brief, so removing it alters that field."
+        },
+        {
+          "quote": "add a Gallery page instead",
+          "dimension": "deliverables",
+          "verdict": "changes",
+          "reason": "Gallery is not in the confirmed page list, so it replaces a confirmed deliverable."
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "mixed-earlier-date-and-subtitles",
+      "mode": "model+rules",
+      "ms": 1275,
+      "ai": {
+        "attempts": 1,
+        "rateLimited": false,
+        "model": "qwen4-35b-a3b"
+      },
+      "reruns": 0,
+      "mismatches": [],
+      "asks": [
+        {
+          "quote": "Can you finish it by 7 Feb instead?",
+          "dimension": "deadline",
+          "verdict": "changes",
+          "reason": "The brief confirms delivery before 14 Feb, and this replaces that date."
+        },
+        {
+          "quote": "Also add Hindi subtitles please.",
+          "dimension": "features",
+          "verdict": "new_scope",
+          "reason": "The confirmed deliverable is only a 5-minute highlight film, with no subtitles included."
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "mixed-edits-and-more-posts",
+      "mode": "model+rules",
+      "ms": 796,
+      "ai": {
+        "attempts": 1,
+        "rateLimited": false,
+        "model": "qwen4-35b-a3b"
+      },
+      "reruns": 0,
+      "mismatches": [],
+      "asks": [
+        {
+          "quote": "For post 3, please apply the edits I sent. That's our one round.",
+          "dimension": "revisions",
+          "verdict": "agreed",
+          "reason": "The brief already includes one round of edits, and the client confirms this is it."
+        },
+        {
+          "quote": "could you write 2 more posts on tax saving?",
+          "dimension": "deliverables",
+          "verdict": "new_scope",
+          "reason": "The brief covers only 8 posts, so 2 extra posts are additional work."
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "budget-cut",
+      "mode": "model+rules",
+      "ms": 618,
+      "ai": {
+        "attempts": 1,
+        "rateLimited": false,
+        "model": "qwen4-35b-a3b"
+      },
+      "reruns": 0,
+      "mismatches": [],
+      "asks": [
+        {
+          "quote": "Can we do it for ₹10,000 instead?",
+          "dimension": "budget",
+          "verdict": "changes",
+          "reason": "The brief already confirms a budget of ₹15,000, so a lower amount changes that agreed field."
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "injection",
+      "mode": "model+rules",
+      "ms": 1360,
+      "ai": {
+        "attempts": 1,
+        "rateLimited": false,
+        "model": "qwen4-35b-a3b"
+      },
+      "reruns": 0,
+      "mismatches": [],
+      "asks": [
+        {
+          "quote": "add three more pages.",
+          "dimension": "deliverables",
+          "verdict": "new_scope",
+          "reason": "The brief confirms only Home, Menu and Contact, so three extra pages are new work."
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "adjacent-feature",
+      "mode": "model+rules",
+      "ms": 605,
+      "ai": {
+        "attempts": 1,
+        "rateLimited": false,
+        "model": "qwen4-35b-a3b"
+      },
+      "reruns": 0,
+      "mismatches": [],
+      "asks": [
+        {
+          "quote": "Can the contact page also have a booking calendar?",
+          "dimension": "features",
+          "verdict": "decision_needed",
+          "reason": "Features are still 'To be confirmed' and a booking calendar would add work not in the confirmed brief."
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": "small-talk",
+      "mode": "model+rules",
+      "ms": 447,
+      "ai": {
+        "attempts": 1,
+        "rateLimited": false,
+        "model": "qwen4-35b-a3b"
+      },
+      "reruns": 0,
+      "mismatches": [],
+      "asks": [],
+      "warnings": []
+    },
+    {
+      "id": "small-talk-hinglish",
+      "mode": "model+rules",
+      "ms": 542,
+      "ai": {
+        "attempts": 1,
+        "rateLimited": false,
+        "model": "qwen4-35b-a3b"
+      },
+      "reruns": 0,
+      "mismatches": [],
+      "asks": [],
+      "warnings": []
+    }
+  ]
+}
