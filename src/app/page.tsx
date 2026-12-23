@@ -1,240 +1,248 @@
 "use client";
 
 /*
- * Developer test page for the analysis engine and scope guard.
- * Uday's three-pane review UI replaces this page; the API it calls stays the same.
+ * ScopeLock: paste a request, review the findings, then guard the locked brief.
+ * All state lives here in React; nothing is stored on a server.
  */
 
-import { useState } from "react";
-import type { Analysis, GuardResult, Label, Verdict } from "@/lib/types";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AppHeader, type Step, type StatusTone } from "@/components/AppHeader";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { GuardScreen, type Update } from "@/components/GuardScreen";
+import { PasteScreen } from "@/components/PasteScreen";
+import { ReviewScreen } from "@/components/ReviewScreen";
+import { buildBrief, buildChecklist, buildQuestions } from "@/lib/analyze";
+import type { AiInfo, Analysis, GuardResult, Label } from "@/lib/types";
+import { ApiError, postJson } from "@/ui/api";
+import { plural, projectTypeLabel, withoutMissing, type UiFinding } from "@/ui/text";
 
-const SAMPLES: Record<string, string> = {
-  Statement: "Build a modern website quickly.",
-  Bakery:
-    "Hi! Need a website for my bakery: home, menu and a contact page. Should look modern and premium. Need it ASAP, budget around 15k.",
-  Hinglish:
-    "Bhai mujhe 5 reels chahiye apne cafe ke Instagram ke liye, jaldi se. Budget lagbhag 3k hai. Footage main de dunga.",
-};
+type Health = "configured" | "not_configured" | "unknown";
 
-const LABEL_STYLE: Record<Label, string> = {
-  confirmed: "bg-blue-100 text-blue-900",
-  unclear: "bg-amber-100 text-amber-900",
-  missing: "border-2 border-dashed border-slate-500 text-slate-700",
-};
-const LABEL_TEXT: Record<Label, string> = { confirmed: "Confirmed", unclear: "Unclear", missing: "Missing" };
-const VERDICT_TEXT: Record<Verdict, string> = {
-  agreed: "Agreed",
-  clarifies: "Answers an open item",
-  new_scope: "New scope",
-  decision_needed: "Decision needed",
-  changes: "Changes the brief",
-  review: "Check this",
-};
-
-async function post<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
-  return data as T;
+/** Header status: the last response says more than /api/health (model name, rate limits, fallbacks). */
+function aiStatus(health: Health | null, last: { mode: Analysis["mode"]; ai: AiInfo } | null): { text: string; tone: StatusTone } {
+  if (last) {
+    if (last.mode === "rules-only") return { text: last.ai.rateLimited ? "AI busy · rules only" : "Rules only", tone: "fallback" };
+    const model = last.ai.model ? ` · ${last.ai.model}` : "";
+    return last.ai.rateLimited ? { text: `AI was busy, retried${model}`, tone: "fallback" } : { text: `AI ready${model}`, tone: "ready" };
+  }
+  if (health === "configured") return { text: "AI ready", tone: "ready" };
+  if (health === "not_configured") return { text: "Rules only", tone: "fallback" };
+  return { text: health === "unknown" ? "AI status unknown" : "Checking AI…", tone: "unknown" };
 }
 
-function Highlighted({ analysis }: { analysis: Analysis }) {
-  const spans = analysis.findings
-    .filter((f) => f.span)
-    .map((f) => ({ ...f.span!, label: f.label }))
-    .sort((a, b) => a.start - b.start);
-  const parts: React.ReactNode[] = [];
-  let at = 0;
-  for (const s of spans) {
-    if (s.start < at) continue;
-    parts.push(analysis.maskedText.slice(at, s.start));
-    parts.push(
-      <mark key={s.start} className={`rounded px-0.5 ${s.label === "confirmed" ? "bg-blue-100" : "bg-amber-100"}`}>
-        {analysis.maskedText.slice(s.start, s.end)}
-      </mark>,
-    );
-    at = s.end;
-  }
-  parts.push(analysis.maskedText.slice(at));
-  return <p className="whitespace-pre-wrap leading-8">{parts}</p>;
+function errorText(e: unknown): string {
+  return e instanceof ApiError ? e.message : "Something went wrong. Try again.";
 }
 
 export default function Home() {
+  const [step, setStep] = useState<Step>("paste");
+  const [health, setHealth] = useState<Health | null>(null);
+  const [last, setLast] = useState<{ mode: Analysis["mode"]; ai: AiInfo } | null>(null);
+  const [pending, setPending] = useState<"analyze" | "guard" | null>(null);
+  const [slow, setSlow] = useState(false);
+  const [announce, setAnnounce] = useState("");
+  const nextId = useRef(1);
+
+  const [projectName, setProjectName] = useState("");
   const [text, setText] = useState("");
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [analyzeError, setAnalyzeError] = useState("");
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  const [findings, setFindings] = useState<UiFinding[]>([]);
+
+  const [version, setVersion] = useState(0);
+  const [lockedAt, setLockedAt] = useState<Date | null>(null);
   const [message, setMessage] = useState("");
+  const [guardError, setGuardError] = useState("");
   const [guard, setGuard] = useState<GuardResult | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [handled, setHandled] = useState<Record<string, "applied" | "ignored">>({});
+  const [reply, setReply] = useState("");
+
+  useEffect(() => {
+    let live = true;
+    fetch("/api/health")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => live && setHealth(d?.ai === "configured" ? "configured" : d?.ai === "not_configured" ? "not_configured" : "unknown"))
+      .catch(() => live && setHealth("unknown"));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  // After 8 s, say the AI may be retrying (the routes allow up to 45 s for the AI step).
+  useEffect(() => {
+    if (!pending) return;
+    const t = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(t);
+  }, [pending]);
+
+  // The brief, checklist and questions follow the findings as the freelancer edits them.
+  const projectType = analysis?.projectType ?? "other";
+  const brief = useMemo(() => buildBrief(findings, projectType), [findings, projectType]);
+  const checklist = useMemo(() => buildChecklist(findings, projectType), [findings, projectType]);
+  const questions = useMemo(() => buildQuestions(findings, projectType), [findings, projectType]);
+  const title = projectName.trim() || projectTypeLabel(projectType);
+  // Relabels and edits set `edited`; points added from a call or a later message set `origin`.
+  const hasEdits = findings.some((f) => f.edited || f.origin);
+
+  function submitRequest() {
+    if (analysis && hasEdits) setConfirmDiscard(true);
+    else analyze();
+  }
 
   async function analyze() {
-    setBusy(true);
-    setError("");
-    setGuard(null);
+    setPending("analyze");
+    setSlow(false);
+    setAnalyzeError("");
     try {
-      setAnalysis(await post<Analysis>("/api/analyze", { text }));
+      const a = await postJson<Analysis>("/api/analyze", { text });
+      setAnalysis(a);
+      setFindings(a.findings);
+      setLast({ mode: a.mode, ai: a.ai });
+      setVersion(0);
+      setGuard(null);
+      setMessage("");
+      setStep("review");
+      const n = (l: Label) => a.findings.filter((f) => f.label === l).length;
+      setAnnounce(
+        `Marked up: ${n("confirmed")} confirmed, ${n("unclear")} unclear, ${n("missing")} missing.${a.mode === "rules-only" ? " Rule checks only: the AI step didn’t finish." : ""}`,
+      );
     } catch (e) {
-      setError((e as Error).message);
+      setAnalyzeError(errorText(e));
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   }
 
   async function check() {
     if (!analysis) return;
-    setBusy(true);
-    setError("");
+    setPending("guard");
+    setSlow(false);
+    setGuardError("");
     try {
-      setGuard(await post<GuardResult>("/api/guard", { projectType: analysis.projectType, brief: analysis.brief, message }));
+      const r = await postJson<GuardResult>("/api/guard", { projectType: analysis.projectType, brief, message });
+      setGuard(r);
+      setReply(r.replyDraft);
+      setHandled({});
+      setLast({ mode: r.mode, ai: r.ai });
+      setAnnounce(`${plural(r.asks.length, "ask")} found.${r.mode === "rules-only" ? " Rule checks only: the AI step didn’t finish." : ""}`);
     } catch (e) {
-      setError((e as Error).message);
+      setGuardError(errorText(e));
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   }
 
-  const questionsText = analysis?.questions.map((q, i) => `${i + 1}. ${q.text}`).join("\n") ?? "";
+  function saveFinding(id: string, label: Label, value: string) {
+    setFindings((fs) => fs.map((f) => (f.id === id ? { ...f, label, value, edited: f.edited || f.label !== label || f.value !== value } : f)));
+  }
+
+  function addCall(f: Pick<UiFinding, "dimension" | "label" | "value">) {
+    // source is required by the Finding type and not shown; origin says where it really came from.
+    const added: UiFinding = { ...f, id: `call-${nextId.current++}`, quote: null, span: null, note: "Added from a call.", source: "rules", origin: "call" };
+    setFindings((fs) => [...withoutMissing(fs, f.dimension), added]);
+    setAnnounce(`Added to findings: ${f.value}`);
+  }
+
+  function lock() {
+    setVersion((v) => v + 1);
+    setLockedAt(new Date());
+    setGuard(null);
+    setGuardError("");
+    setStep("guard");
+  }
+
+  function apply(u: Update) {
+    const ask = guard?.asks.find((a) => a.id === u.askId);
+    const added: UiFinding = {
+      id: `message-${nextId.current++}`,
+      dimension: u.dimension,
+      label: "confirmed",
+      value: ask?.ask ?? u.quote,
+      quote: u.quote, // the client's words from the later message; no span, as it isn't in the original request
+      span: null,
+      note: "From a later client message.",
+      source: ask?.source ?? "rules",
+      origin: "message",
+    };
+    setFindings((fs) => [...withoutMissing(fs, u.dimension), added]);
+    setVersion((v) => v + 1);
+    setHandled((h) => ({ ...h, [u.askId]: "applied" }));
+    setAnnounce(`Brief updated to version ${version + 1}.`);
+  }
+
+  const status = aiStatus(health, last);
 
   return (
-    <main className="mx-auto w-full max-w-6xl p-6 space-y-6">
-      <header>
-        <h1 className="text-3xl font-bold">ScopeLock</h1>
-        <p className="text-slate-600">Developer test page for the analysis engine. The review UI replaces this page.</p>
-      </header>
-
-      <section className="space-y-3">
-        <label htmlFor="req" className="font-semibold">
-          Client request
-        </label>
-        <textarea
-          id="req"
-          className="w-full h-36 rounded-lg border border-slate-300 bg-white p-3"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          maxLength={6000}
+    <div className="flex min-h-full flex-1 flex-col">
+      <AppHeader step={step} status={status.text} tone={status.tone} />
+      <p className="sr-only" role="status" aria-live="polite">
+        {announce}
+      </p>
+      {step === "paste" || !analysis ? (
+        <PasteScreen
+          projectName={projectName}
+          onProjectName={setProjectName}
+          text={text}
+          onText={setText}
+          onSubmit={submitRequest}
+          loading={pending === "analyze"}
+          slow={slow}
+          error={analyzeError}
+          onBackToReview={analysis ? () => setStep("review") : undefined}
         />
-        <div className="flex flex-wrap gap-2 items-center">
-          {Object.entries(SAMPLES).map(([name, sample]) => (
-            <button key={name} className="rounded border border-slate-400 px-3 py-1 text-sm" onClick={() => setText(sample)}>
-              Sample: {name}
-            </button>
-          ))}
-          <button
-            className="ml-auto rounded bg-blue-700 px-4 py-2 font-semibold text-white disabled:opacity-50"
-            onClick={analyze}
-            disabled={busy || !text.trim()}
-          >
-            {busy ? "Working…" : "Mark up request"}
-          </button>
-        </div>
-        {error && <p role="alert" className="text-red-700">{error}</p>}
-      </section>
-
-      {analysis && (
-        <>
-          <p className="text-sm text-slate-600">
-            Type: <b>{analysis.projectType}</b> ({analysis.projectTypeSource}) · Mode: <b>{analysis.mode}</b> · Masked:{" "}
-            {analysis.masked.emails} emails, {analysis.masked.phones} phones
-          </p>
-          {analysis.warnings.map((w) => (
-            <p key={w} className="rounded bg-amber-50 p-2 text-sm text-amber-900">{w}</p>
-          ))}
-
-          <div className="grid gap-6 md:grid-cols-2">
-            <section className="rounded-xl bg-white p-4">
-              <h2 className="mb-2 font-semibold">Request (contact details masked)</h2>
-              <Highlighted analysis={analysis} />
-            </section>
-            <section className="rounded-xl bg-white p-4">
-              <h2 className="mb-2 font-semibold">Findings</h2>
-              <ul className="space-y-2">
-                {analysis.findings.map((f) => (
-                  <li key={f.id} className="flex gap-3 items-start">
-                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${LABEL_STYLE[f.label]}`}>
-                      {LABEL_TEXT[f.label]}
-                    </span>
-                    <span className="text-sm">
-                      <b>{f.dimension}</b>: {f.value}
-                      {f.quote && <span className="text-slate-500"> · “{f.quote}”</span>}
-                      {f.note && <span className="block text-slate-500">{f.note}</span>}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-2">
-            <section className="rounded-xl bg-white p-4">
-              <h2 className="mb-2 font-semibold">Brief</h2>
-              <dl className="space-y-1 text-sm">
-                {analysis.brief.map((b) => (
-                  <div key={b.dimension} className="flex gap-2">
-                    <dt className="w-44 shrink-0 font-semibold">{b.title}</dt>
-                    <dd className={b.status === "confirmed" ? "" : "font-semibold text-amber-800"}>{b.value}</dd>
-                  </div>
-                ))}
-              </dl>
-              <h3 className="mt-4 mb-1 font-semibold">Checklist</h3>
-              <ul className="list-disc pl-5 text-sm">
-                {analysis.checklist.map((c) => (
-                  <li key={c.id}>{c.text}</li>
-                ))}
-              </ul>
-            </section>
-            <section className="rounded-xl bg-white p-4">
-              <div className="mb-2 flex items-center">
-                <h2 className="font-semibold">Questions for the client</h2>
-                <button className="ml-auto rounded border px-2 py-1 text-sm" onClick={() => navigator.clipboard.writeText(questionsText)}>
-                  Copy
-                </button>
-              </div>
-              <ol className="list-decimal space-y-1 pl-5 text-sm">
-                {analysis.questions.map((q) => (
-                  <li key={q.id}>{q.text}</li>
-                ))}
-              </ol>
-            </section>
-          </div>
-
-          <section className="space-y-3 rounded-xl bg-white p-4">
-            <h2 className="font-semibold">Scope guard: paste a later message from the client</h2>
-            <textarea
-              aria-label="Later client message"
-              className="w-full h-24 rounded-lg border border-slate-300 p-3"
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              maxLength={3000}
-            />
-            <button
-              className="rounded bg-slate-900 px-4 py-2 font-semibold text-white disabled:opacity-50"
-              onClick={check}
-              disabled={busy || !message.trim()}
-            >
-              Check against the brief
-            </button>
-            {guard && (
-              <div className="space-y-3">
-                {guard.warnings.map((w) => (
-                  <p key={w} className="rounded bg-amber-50 p-2 text-sm text-amber-900">{w}</p>
-                ))}
-                <ul className="space-y-1 text-sm">
-                  {guard.asks.map((a) => (
-                    <li key={a.id}>
-                      <b>{VERDICT_TEXT[a.verdict]}</b>: {a.ask}
-                      {a.quote && <span className="text-slate-500"> · “{a.quote}”</span>}
-                      <span className="block text-slate-500">{a.reason}</span>
-                    </li>
-                  ))}
-                </ul>
-                {guard.replyDraft && (
-                  <pre className="whitespace-pre-wrap rounded bg-slate-50 p-3 text-sm">{guard.replyDraft}</pre>
-                )}
-              </div>
-            )}
-          </section>
-        </>
+      ) : step === "review" ? (
+        <ReviewScreen
+          title={title}
+          analysis={analysis}
+          findings={findings}
+          brief={brief}
+          checklist={checklist}
+          questions={questions}
+          onSaveFinding={saveFinding}
+          onAddCall={addCall}
+          onBack={() => setStep("paste")}
+          onLock={lock}
+        />
+      ) : (
+        <GuardScreen
+          title={title}
+          brief={brief}
+          version={version}
+          lockedAt={lockedAt}
+          message={message}
+          onMessage={setMessage}
+          onCheck={check}
+          loading={pending === "guard"}
+          slow={slow}
+          error={guardError}
+          result={guard}
+          handled={handled}
+          onApply={apply}
+          onIgnore={(u) => setHandled((h) => ({ ...h, [u.askId]: "ignored" }))}
+          reply={reply}
+          onReply={setReply}
+          onUnlock={() => {
+            setGuard(null);
+            setStep("review");
+          }}
+        />
       )}
-    </main>
+      {confirmDiscard && (
+        <ConfirmDialog
+          title="Discard your changes?"
+          cancelLabel="Keep my changes"
+          confirmLabel="Discard and mark up again"
+          onConfirm={analyze}
+          onClose={() => setConfirmDiscard(false)}
+        >
+          <p>
+            You relabelled, edited or added findings. Marking up the request again replaces all findings{version > 0 ? ", the brief and its locked versions" : " and the brief"}{" "}
+            with a fresh analysis.
+          </p>
+          <p className="mt-2">To keep them, choose “Keep my changes”, then “Back to review”.</p>
+        </ConfirmDialog>
+      )}
+    </div>
   );
 }
